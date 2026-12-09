@@ -27,6 +27,7 @@ input{width:100%;padding:10px 12px;border-radius:6px;border:0;background:#3e3e3e
 </style></head>
 <body><main>
 <h1>Drowsy Guard<br>ประวัติ</h1>
+<div class="row" style="margin:-6px 0 14px"><button onclick="location.href='index.html'">ไปหน้าตรวจใบหน้า (เปิดกล้อง)</button></div>
 <div class="card" id="conn" style="display:none"><div class="k">เชื่อมต่อบอร์ด</div>
   <input id="cb" placeholder="ลิงก์ https ของบอร์ด เช่น https://kmon.xxx.ts.net">
   <input id="cp" placeholder="รหัส PIN" inputmode="numeric" style="margin-top:8px">
@@ -49,14 +50,14 @@ function cfg(){try{return JSON.parse(localStorage.getItem("dg")||"{}")}catch(e){
 function base(){let b=(cfg().board||"").trim().replace(/\/$/,"");if(b&&/^[A-Za-z0-9-]+$/.test(b))b="http://"+b+".local:8000";if(!b&&["8000","8443"].includes(location.port))b=location.origin;return b}
 function pin(){return (cfg().pin||"").trim()}
 const A=(p,o={})=>fetch(base()+p,{...o,headers:{...(o.headers||{}),"X-PIN":pin()}});
-function saveConn(){const c=cfg();c.board=$("cb").value.trim();c.pin=$("cp").value.trim();try{localStorage.setItem("dg",JSON.stringify(c))}catch(e){}tick()}
+async function saveConn(){const c=cfg();c.board=$("cb").value.trim();c.pin=$("cp").value.trim();try{localStorage.setItem("dg",JSON.stringify(c))}catch(e){}if(await tick())location.href="index.html"}
 $("cb").value=cfg().board||"";$("cp").value=cfg().pin||"";
 if(!base()||!["8000","8443"].includes(location.port))$("conn").style.display="block";
 async function post(u,b){return A(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})})}
 async function setLv(l){try{await post("/level",{level:l});tick()}catch(e){$("s").textContent="ส่งคำสั่งไม่ได้"}}
 async function resetAll(){try{await post("/reset");tick()}catch(e){$("s").textContent="ส่งคำสั่งไม่ได้"}}
 async function tick(){try{
-  const r0=await A("/status");if(r0.status===401){$("conn").style.display="block";$("s").textContent="รหัส PIN ไม่ถูกต้อง";return}
+  const r0=await A("/status");if(r0.status===401){$("conn").style.display="block";$("s").textContent="รหัส PIN ไม่ถูกต้อง";return false}
   const st=await r0.json();
   $("n").textContent=st.events_in_window+" / "+st.limit; $("n").className="big"+(st.events_in_window>st.limit?" bad":"");
   $("s").textContent="ช่วงเวลา "+Math.round(st.window_sec/60)+" นาที"; $("tot").textContent=st.total_events;
@@ -64,7 +65,7 @@ async function tick(){try{
   for(const id of ["dot","dot2"]) $(id).className="dot l"+st.level;
   const h=await (await A("/history")).json();
   $("h").innerHTML=h.map(e=>"<li>"+new Date(e.ts*1000).toLocaleString("th-TH")+" — หลับตา "+(e.closed_ms/1000).toFixed(1)+" วินาที</li>").join("")||"<li>ยังไม่มีข้อมูล</li>";
-}catch(e){$("s").textContent="เชื่อมต่อบอร์ดไม่ได้"}}
+return true}catch(e){$("s").textContent="เชื่อมต่อบอร์ดไม่ได้";return false}}
 tick();setInterval(tick,3000);
 let _ver=null;
 async function chkVer(){try{const v=(await (await fetch("/version")).json()).version;if(_ver===null)_ver=v;else if(v!==_ver)location.reload()}catch(e){}}
